@@ -5,6 +5,7 @@ import { ensureTable, makeClients } from '../src/db.js';
 import type { Ctx } from '../src/context.js';
 import { issueSession } from '../src/auth.js';
 import { clearDropCache, createDrop, type DropInput } from '../src/service/drops.js';
+import { clearSoldOutCache } from '../src/service/stock.js';
 
 /** Starts an in-memory DynamoDB (dynalite) and returns a ctx with a clock the test controls. */
 export async function setup() {
@@ -24,6 +25,7 @@ export async function setup() {
     adminToken: 'admin-token-123456',
   };
   clearDropCache();
+  clearSoldOutCache();
   return {
     ctx,
     advance: (ms: number) => {

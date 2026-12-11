@@ -13,5 +13,5 @@ export function startServer(ctx: Ctx, port: number): Promise<Server> {
     res.writeHead(out.status, out.headers).end(out.body);
   });
   server.keepAliveTimeout = 65_000;
-  return new Promise((resolve) => server.listen(port, () => resolve(server)));
+  return new Promise((resolve) => server.listen(port, '127.0.0.1', 4096, () => resolve(server)));
 }

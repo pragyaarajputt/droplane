@@ -6,7 +6,7 @@ import type { Ctx } from '../context.js';
 import { HttpError, badRequest, isConditionFailed } from '../errors.js';
 import { SK, holdsPk, holdsSk, pk } from '../keys.js';
 import { bump, getDropCached, phaseOf, type Drop } from './drops.js';
-import { takeUnit } from './stock.js';
+import { knownSoldOut, takeUnit } from './stock.js';
 
 export type ClaimStatus = 'pending' | 'held' | 'paid' | 'expired';
 export interface Claim {
@@ -64,6 +64,15 @@ export async function reserve(ctx: Ctx, dropId: string, session: Session, raw: u
   if (phase === 'upcoming') throw new HttpError(425, 'not_open', 'This drop has not opened yet.');
   if (phase !== 'open') throw new HttpError(410, 'closed', 'This drop has closed.');
   const sizeInfo = checkSize(drop, size);
+  if (knownSoldOut(ctx, dropId, size)) {
+    // One read, no writes. A retry of a request that already got a pair must still get that pair back.
+    const existing = await getClaim(ctx, dropId, session.userId);
+    if (existing && existing.idemKey === idempotencyKey) return claimView(existing);
+    if (existing && existing.status !== 'expired') throw new HttpError(409, 'one_per_customer', 'You already have a reservation for this drop.');
+    // Counted by sampling (1 in 10, weighted by 10) so the fast path stays write-free on average.
+    if (ctx.random() < 0.1) await bump(ctx, dropId, 'soldOut', 10);
+    throw new HttpError(410, 'sold_out', `Size ${size} is sold out.`);
+  }
 
   const key = { PK: pk(dropId), SK: SK.claim(session.userId) };
   const claim: Claim = { userId: session.userId, name: session.name, size, status: 'pending', idemKey: idempotencyKey, via: 'fcfs', createdAt: ctx.now() };

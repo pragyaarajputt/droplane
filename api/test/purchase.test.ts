@@ -98,6 +98,21 @@ describe('first-come reservations', () => {
     expect((await reserve(t.ctx, d.id, t.user('B'), { size: 'UK 7', idempotencyKey: 'key-00002' })).status).toBe('held');
   });
 
+  it('answers sold-out requests from memory, then finds stock again once a unit comes back', async () => {
+    const d = await createDrop(t.ctx, dropInput({ sizes: [{ size: 'UK 7', stock: 1 }] }));
+    const a = t.user('A');
+    await reserve(t.ctx, d.id, a, { size: 'UK 7', idempotencyKey: 'key-00001' });
+    expect(await code(reserve(t.ctx, d.id, t.user('B'), { size: 'UK 7', idempotencyKey: 'key-00002' }))).toBe('sold_out');
+    // the fast path: no claim is written for C at all
+    const c = t.user('C');
+    expect(await code(reserve(t.ctx, d.id, c, { size: 'UK 7', idempotencyKey: 'key-00003' }))).toBe('sold_out');
+    expect((await myStatus(t.ctx, d.id, c)).claim).toBeNull();
+    // A never pays; the sweeper returns the unit and clears the marker
+    t.advance(61_000);
+    await sweepAll(t.ctx);
+    expect((await reserve(t.ctx, d.id, c, { size: 'UK 7', idempotencyKey: 'key-00004' })).status).toBe('held');
+  });
+
   it('does not expire a hold that was paid', async () => {
     const d = await createDrop(t.ctx, dropInput({ sizes: [{ size: 'UK 7', stock: 1 }] }));
     const a = t.user('A');
