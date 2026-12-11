@@ -26,7 +26,10 @@ export function Layout() {
         <Outlet />
       </main>
       <footer className="site-foot">
-        <p>DropLane is a portfolio project. Products and payments are simulated.</p>
+        <p>
+          DropLane is a portfolio project. Products, payments and the other shoppers in this demo are simulated.{' '}
+          <a href="https://github.com/pragyaarajputt/droplane">Source on GitHub</a>
+        </p>
       </footer>
     </>
   );

@@ -3,7 +3,7 @@ import type { Ctx } from '../context.js';
 import { route } from './router.js';
 
 /** Serves the same router over plain Node HTTP for local dev, tests and the load test. */
-export function startServer(ctx: Ctx, port: number): Promise<Server> {
+export function startServer(ctx: Ctx, port: number, host = '127.0.0.1'): Promise<Server> {
   const server = createServer(async (req, res) => {
     const chunks: Buffer[] = [];
     for await (const c of req) chunks.push(c as Buffer);
@@ -13,5 +13,5 @@ export function startServer(ctx: Ctx, port: number): Promise<Server> {
     res.writeHead(out.status, out.headers).end(out.body);
   });
   server.keepAliveTimeout = 65_000;
-  return new Promise((resolve) => server.listen(port, '127.0.0.1', 4096, () => resolve(server)));
+  return new Promise((resolve) => server.listen(port, host, 4096, () => resolve(server)));
 }

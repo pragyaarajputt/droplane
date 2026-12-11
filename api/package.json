@@ -7,18 +7,20 @@
     "dev": "tsx scripts/dev.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && esbuild src/http/lambda.ts src/http/sweeper.ts --bundle --platform=node --target=node24 --format=esm --minify --sourcemap --outdir=dist --out-extension:.js=.mjs --external:@aws-sdk/*",
-    "loadtest": "tsx scripts/loadtest.ts"
+    "build": "tsc --noEmit && esbuild src/http/lambda.ts src/http/sweeper.ts --bundle --platform=node --target=node24 --format=esm --minify --sourcemap --outdir=dist --out-extension:.js=.mjs --external:@aws-sdk/* && esbuild src/serve.ts --bundle --platform=node --target=node24 --format=esm --sourcemap --packages=external --outfile=dist/serve.mjs",
+    "loadtest": "tsx scripts/loadtest.ts",
+    "start": "node --enable-source-maps dist/serve.mjs",
+    "demo": "tsx src/serve.ts"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.1189.0",
     "@aws-sdk/lib-dynamodb": "^3.1189.0",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "dynalite": "^4.0.0"
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.165",
     "@types/node": "^26.6.12",
-    "dynalite": "^4.0.0",
     "esbuild": "^0.28.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",

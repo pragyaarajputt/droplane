@@ -38,7 +38,7 @@ async function startDbInProcess() {
 }
 
 /** In-memory DynamoDB + the API on plain Node HTTP. Same code paths as Lambda. */
-export async function startLocalStack(apiPort: number, { dbProcess = true } = {}) {
+export async function startLocalStack(apiPort: number, { dbProcess = true, host = '127.0.0.1' } = {}) {
   const db = dbProcess ? await startDbProcess() : await startDbInProcess();
   const { raw, doc } = makeClients(`http://127.0.0.1:${db.port}`);
   const ctx: Ctx = {
@@ -50,7 +50,7 @@ export async function startLocalStack(apiPort: number, { dbProcess = true } = {}
     adminToken: DEV_ADMIN_TOKEN,
   };
   await ensureTable(raw, ctx.table);
-  const server = await startServer(ctx, apiPort);
+  const server = await startServer(ctx, apiPort, host);
   const port = (server.address() as AddressInfo).port;
   return {
     ctx,
