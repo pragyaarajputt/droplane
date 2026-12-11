@@ -1,7 +1,7 @@
 import dynalite from 'dynalite';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
-import type { AddressInfo } from 'node:net';
+import { createServer, type AddressInfo } from 'node:net';
 import { ensureTable, makeClients } from '../src/db.js';
 import type { Ctx } from '../src/context.js';
 import { startServer } from '../src/http/local.js';
@@ -9,9 +9,18 @@ import { startServer } from '../src/http/local.js';
 export const DEV_ADMIN_TOKEN = process.env.ADMIN_TOKEN ?? 'dev-admin-token-change-me';
 
 /** In-memory dynalite in a child process, so the database does not share the API's event loop. */
+/** dynalite's CLI reads --port 0 as "unset" and falls back to 4567, so pick a free port ourselves. */
+async function freePort() {
+  const probe = createServer();
+  await new Promise<void>((r) => probe.listen(0, '127.0.0.1', () => r()));
+  const { port } = probe.address() as AddressInfo;
+  await new Promise((r) => probe.close(r));
+  return port;
+}
+
 async function startDbProcess() {
   const cli = createRequire(import.meta.url).resolve('dynalite/cli.js');
-  const child = spawn(process.execPath, [cli, '--port', '0', '--host', '127.0.0.1', '--createTableMs', '0'], { stdio: ['ignore', 'pipe', 'inherit'] });
+  const child = spawn(process.execPath, [cli, '--port', String(await freePort()), '--host', '127.0.0.1', '--createTableMs', '0'], { stdio: ['ignore', 'pipe', 'inherit'] });
   const port = await new Promise<number>((resolve, reject) => {
     child.stdout.on('data', (b: Buffer) => {
       const m = /:(\d+)\s*$/m.exec(b.toString());

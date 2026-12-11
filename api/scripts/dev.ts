@@ -3,7 +3,7 @@ import { sweepAll } from '../src/service/sweeper.js';
 import { DEV_ADMIN_TOKEN, startLocalStack } from './local-stack.js';
 
 const PORT = Number(process.env.PORT ?? 4000);
-const stack = await startLocalStack(PORT);
+const stack = await startLocalStack(PORT, { dbProcess: false });
 const now = Date.now();
 const MIN = 60_000;
 const sizes = (stock: number) => ['UK 6', 'UK 7', 'UK 8', 'UK 9', 'UK 10', 'UK 11'].map((size) => ({ size, stock }));
@@ -11,7 +11,7 @@ const sizes = (stock: number) => ['UK 6', 'UK 7', 'UK 8', 'UK 9', 'UK 10', 'UK 1
 const seeded = [
   await createDrop(stack.ctx, {
     name: 'Aero Runner 01',
-    tagline: 'Ember. Carbon plate, knit upper, 400 pairs worldwide.',
+    tagline: 'Ember. Carbon plate, knit upper, 360 pairs.',
     colorway: '#ff5a1f',
     priceInr: 14995,
     mode: 'fcfs',

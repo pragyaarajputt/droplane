@@ -3,14 +3,19 @@
   "private": true,
   "version": "0.1.0",
   "description": "Limited-drop launch platform: fair raffles, first-come drops that never oversell, on AWS serverless + DynamoDB.",
-  "workspaces": ["api", "web"],
+  "workspaces": [
+    "api",
+    "web"
+  ],
   "scripts": {
     "dev:api": "npm run dev -w api",
     "dev:web": "npm run dev -w web",
-    "test": "npm test -w api",
+    "test": "npm test -w api && npm test -w web",
     "typecheck": "npm run typecheck -w api && npm run typecheck -w web",
     "build": "npm run build -w api && npm run build -w web",
     "loadtest": "npm run loadtest -w api"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=22"
+  }
 }

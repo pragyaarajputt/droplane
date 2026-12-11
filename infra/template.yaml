@@ -1,0 +1,116 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: DropLane - limited-drop launch API (HTTP API + Lambda + DynamoDB)
+
+Parameters:
+  AdminToken:
+    Type: String
+    NoEcho: true
+    MinLength: 16
+    Description: Token for creating drops and running draws (x-admin-token header).
+  SessionSecret:
+    Type: String
+    NoEcho: true
+    MinLength: 32
+    Description: HMAC secret that signs guest sessions.
+  WebOrigin:
+    Type: String
+    Default: '*'
+    Description: Origin of the web app, for CORS (e.g. https://droplane.vercel.app).
+
+Globals:
+  Function:
+    Runtime: nodejs24.x
+    Architectures: [arm64]
+    MemorySize: 512
+    Timeout: 10
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref Table
+        ADMIN_TOKEN: !Ref AdminToken
+        SESSION_SECRET: !Ref SessionSecret
+        WEB_ORIGIN: !Ref WebOrigin
+        NODE_OPTIONS: --enable-source-maps
+
+Resources:
+  Table:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: PK, AttributeType: S }
+        - { AttributeName: SK, AttributeType: S }
+        - { AttributeName: gsi1pk, AttributeType: S }
+        - { AttributeName: gsi1sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: PK, KeyType: HASH }
+        - { AttributeName: SK, KeyType: RANGE }
+      GlobalSecondaryIndexes:
+        - IndexName: holds
+          KeySchema:
+            - { AttributeName: gsi1pk, KeyType: HASH }
+            - { AttributeName: gsi1sk, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: [!Ref WebOrigin]
+        AllowHeaders: [content-type, authorization, x-admin-token]
+        AllowMethods: [GET, POST, OPTIONS]
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 5000
+        ThrottlingRateLimit: 2000
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../api
+      Handler: lambda.handler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Table }
+      Events:
+        Any:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: '/{proxy+}', Method: ANY }
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints: [src/http/lambda.ts]
+        Format: esm
+        OutExtension: ['.js=.mjs']
+        Target: es2022
+        Sourcemap: true
+        External: ['@aws-sdk/*']
+
+  SweeperFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../api
+      Handler: sweeper.handler
+      Timeout: 55
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Table }
+      Events:
+        EveryMinute:
+          Type: ScheduleV2
+          Properties: { ScheduleExpression: rate(1 minute) }
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints: [src/http/sweeper.ts]
+        Format: esm
+        OutExtension: ['.js=.mjs']
+        Target: es2022
+        Sourcemap: true
+        External: ['@aws-sdk/*']
+
+Outputs:
+  ApiUrl:
+    Description: Base URL for the web app's VITE_API_URL
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
+  TableName:
+    Value: !Ref Table

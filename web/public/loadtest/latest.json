@@ -1,23 +1,23 @@
 {
-  "ranAt": "2026-12-11T06:58:14.106Z",
+  "ranAt": "2026-12-11T07:08:59.832Z",
   "target": "local API + in-memory DynamoDB (dynalite)",
   "buyers": 5000,
   "stock": 500,
   "shardsPerSize": 8,
   "concurrency": 200,
-  "requests": 8033,
-  "seconds": 33.08,
-  "requestsPerSecond": 243,
+  "requests": 8064,
+  "seconds": 68.8,
+  "requestsPerSecond": 117,
   "latencyMs": {
-    "p50": 415.4,
-    "p95": 3573.4,
-    "p99": 5308,
-    "max": 7114.8
+    "p50": 721.7,
+    "p95": 5612.7,
+    "p99": 6692.6,
+    "max": 8887.4
   },
   "outcomes": {
-    "held": 549,
-    "one_per_customer": 19,
-    "sold_out": 7465
+    "held": 541,
+    "one_per_customer": 28,
+    "sold_out": 7495
   },
   "sold": 500,
   "heldBuyers": 500,
